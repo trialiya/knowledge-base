@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -43,6 +44,7 @@ public class ScriptMcp {
 
     private record Access(List<Pattern> tools, boolean scheduled) {}
 
+    @Autowired
     public ScriptMcp(
             ScriptMcpProperties properties, McpProperties mcpProperties, ObjectProvider<McpToolRegistry> registry) {
         this(properties, configured(mcpProperties.scriptAccess(), registry.getIfAvailable()), () -> {
