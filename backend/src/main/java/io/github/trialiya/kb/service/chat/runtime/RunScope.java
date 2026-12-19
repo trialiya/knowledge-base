@@ -3,6 +3,7 @@ package io.github.trialiya.kb.service.chat.runtime;
 import io.github.trialiya.kb.model.chat.entity.RunTokenUsage;
 import io.github.trialiya.kb.model.chat.entity.TokenUsage;
 import io.github.trialiya.kb.model.tool.ToolInvocation;
+import io.github.trialiya.kb.tools.DeleteConfirmation;
 import io.github.trialiya.kb.tools.ToolInvocationCollector;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +36,12 @@ import reactor.core.Disposable;
  */
 public final class RunScope {
 
+    private final DeleteConfirmation deletion;
+
+    public DeleteConfirmation deletion() {
+        return deletion;
+    }
+
     private final String runId;
     private final String conversationId;
     private final String user;
@@ -65,6 +72,7 @@ public final class RunScope {
 
     RunScope(String runId, String conversationId, String user, String model) {
         this.runId = runId;
+        this.deletion = new DeleteConfirmation(conversationId, runId);
         this.conversationId = conversationId;
         this.user = user;
         this.model = model;
@@ -108,6 +116,7 @@ public final class RunScope {
      */
     public void cancel() {
         stopRequested.set(true);
+        deletion.cancel();
         final Disposable subscription = disposable.get();
         if (subscription != null && !subscription.isDisposed()) {
             subscription.dispose();

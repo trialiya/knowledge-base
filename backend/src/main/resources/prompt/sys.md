@@ -80,6 +80,7 @@ A=added, M=modified, D=deleted, R=renamed, U=untracked (in the working tree only
 | Replace a fragment in a doc | `editDocument` |
 | Edit section | `getDocumentSection` / `updateDocumentSection` |
 | Insert/delete section | `insertDocumentSection` / `deleteDocumentSection` |
+| Delete one document or folder including descendants | `deleteDocument` alone in its own turn. The UI requests confirmation. Never retry a declined deletion. |
 | Rename sections | `renameDocumentSections` |
 | Create doc | `createDocument` |
 | Rename doc / rewrite it whole | `updateDocument` |

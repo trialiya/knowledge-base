@@ -24,6 +24,7 @@ export const TOOL_META = {
   editDocument: { icon: '✏️', category: 'doc' },
   updateDocumentSection: { icon: '✏️', category: 'doc' },
   insertDocumentSection: { icon: '➕', category: 'doc' },
+  deleteDocument: { icon: '🗑️', category: 'doc' },
   deleteDocumentSection: { icon: '🗑️', category: 'doc' },
   renameDocumentSections: { icon: '✏️', category: 'doc' },
   retryDocumentWrite: { icon: '🔁', category: 'doc' },

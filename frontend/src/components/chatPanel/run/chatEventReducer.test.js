@@ -1395,3 +1395,12 @@ describe('applyChatEvent', () => {
     expect(chat.aiTopic).toBe('Настройка pgvector');
   });
 });
+
+test('delete confirmation belongs to the live run and clears on decision', () => {
+  const chat = applyChatEvent(userChat(), { type: 'RUN_STARTED', runId: 'r1' }, ctx);
+  const event = { type: 'DELETE_CONFIRMATION', runId: 'r1', payload: { token: 't', id: '42', title: 'Doc' } };
+  const pending = applyChatEvent(chat, event, ctx);
+  expect(pending.deletion).toEqual({ ...event.payload, runId: 'r1' });
+  expect(applyChatEvent(pending, { ...event, runId: 'old', payload: null }, ctx)).toBe(pending);
+  expect(applyChatEvent(pending, { ...event, payload: null }, ctx).deletion).toBeNull();
+});

@@ -14,6 +14,7 @@ export const DOC_MUTATION_TOOLS = new Set([
   'updateDocumentSection',
   'insertDocumentSection',
   'deleteDocumentSection',
+  'deleteDocument',
   'renameDocumentSections',
   'retryDocumentWrite',
 ]);

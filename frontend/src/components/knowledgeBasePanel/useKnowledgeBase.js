@@ -465,6 +465,28 @@ export default function useKnowledgeBase({
     }
   }
 
+  const afterDeletion = useCallback(
+    (id, preserveDraft = false) => {
+      const node = findNodeById(tree, id);
+      // Сервер удаляет узел вместе с поддеревом, поэтому выбор снимаем и с
+      // потомка: иначе деталь осталась бы показывать удалённый документ, а
+      // сохранение правки в нём ушло бы в 404. Путь считаем до refreshScope —
+      // после него удалённой ветки в дереве уже нет.
+      const selectionRemoved =
+        selectedNode &&
+        (selectedNode.id === id || (findPath(tree, selectedNode.id) ?? []).some((ancestor) => ancestor.id === id));
+      if (selectionRemoved && !(preserveDraft && isEditorDirty())) {
+        // Правки удалённого документа сохранять некуда, а адрес и память
+        // раздела ведут на него, пока навигации об этом не сказали.
+        clearEditorDirty();
+        setSelectedNode(null);
+        if (onDocDeleted) onDocDeleted(selectedNode.id);
+      }
+      return refreshScope(node?.parentId ?? null);
+    },
+    [tree, selectedNode, onDocDeleted, refreshScope],
+  );
+
   // ── Реакция на doc-мутации из чата (createDocument/updateDocument/...) ──────
   // KB смонтирована всегда (в отличие от Files, у которой размонтирование само
   // сбрасывает устаревшее состояние), поэтому единственный способ подхватить
@@ -481,7 +503,9 @@ export default function useKnowledgeBase({
     lastMutationBatchRef.current = mutatedDocs;
 
     for (const m of mutatedDocs) {
-      if (selectedNode?.id === m.id) {
+      if (m.action === 'deleteDocument') {
+        queueMicrotask(() => afterDeletion(m.id, true).catch(() => loadTree()));
+      } else if (selectedNode?.id === m.id) {
         // Не отбираем несохранённый черновик того же документа: тихий фоновый
         // рефреш не должен идти через guard()/discard-confirm — это диалог для
         // ДЕЙСТВИЙ пользователя, а не для побочного эффекта чужого прогона.
@@ -490,7 +514,7 @@ export default function useKnowledgeBase({
         refreshScope(m.parentId ?? null);
       }
     }
-  }, [mutatedDocs, selectedNode, fetchFullAndSelect, refreshScope]);
+  }, [mutatedDocs, selectedNode, fetchFullAndSelect, refreshScope, afterDeletion, loadTree]);
 
   // ── CRUD ─────────────────────────────────────────────────────────────────────
 
@@ -568,23 +592,7 @@ export default function useKnowledgeBase({
     try {
       const res = await api.delete(target.id);
       if (res.ok) {
-        const node = findNodeById(tree, target.id);
-        // Сервер удаляет узел вместе с поддеревом, поэтому выбор снимаем и с
-        // потомка: иначе деталь осталась бы показывать удалённый документ, а
-        // сохранение правки в нём ушло бы в 404. Путь считаем до refreshScope —
-        // после него удалённой ветки в дереве уже нет.
-        const selectionRemoved =
-          selectedNode &&
-          (selectedNode.id === target.id ||
-            (findPath(tree, selectedNode.id) ?? []).some((ancestor) => ancestor.id === target.id));
-        if (selectionRemoved) {
-          // Правки удалённого документа сохранять некуда, а адрес и память
-          // раздела ведут на него, пока навигации об этом не сказали.
-          clearEditorDirty();
-          setSelectedNode(null);
-          if (onDocDeleted) onDocDeleted(selectedNode.id);
-        }
-        await refreshScope(node?.parentId ?? null);
+        await afterDeletion(target.id);
       }
     } catch {
       /* noop */

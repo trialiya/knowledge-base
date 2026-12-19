@@ -23,6 +23,14 @@
     "contextTooltip": "Context in use: {{context}} tokens",
     "contextEstimatedTooltip": "An estimate: nothing has measured the context since the compaction. The exact number arrives with the first answer."
   },
+  "deletion": {
+    "question": "Delete “{{title}}” (ID {{id}})?",
+    "warning": "This document or folder, all its descendants and their history will be permanently deleted. This request expires after 2 minutes.",
+    "allow": "Delete",
+    "deny": "Decline",
+    "error": "Could not send your decision. Try again.",
+    "closed": "This request is already closed."
+  },
   "window": {
     "defaultTitle": "New chat",
     "renameHint": "Click to rename",
@@ -433,6 +441,7 @@
     "editDocument": "Edit document",
     "updateDocumentSection": "Update section",
     "insertDocumentSection": "Insert section",
+    "deleteDocument": "Delete document",
     "deleteDocumentSection": "Delete section",
     "renameDocumentSections": "Rename sections",
     "retryDocumentWrite": "Repeat document write",

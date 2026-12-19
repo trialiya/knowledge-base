@@ -2,6 +2,7 @@ package io.github.trialiya.kb.utils;
 
 import static io.github.trialiya.kb.functions.ChatInfoFunction.USER_NAME;
 
+import io.github.trialiya.kb.tools.DeleteConfirmation;
 import io.github.trialiya.kb.tools.ProjectContext;
 import io.github.trialiya.kb.tools.RunCancellation;
 import io.github.trialiya.kb.tools.ToolInvocationCollector;
@@ -49,6 +50,12 @@ public final class ChatUtils {
         private @Nullable String projectId;
         private @Nullable ToolInvocationCollector toolCollector;
         private @Nullable RunCancellation cancellation;
+        private @Nullable DeleteConfirmation deletion;
+
+        public ToolContextBuilder deletion(DeleteConfirmation deletion) {
+            this.deletion = deletion;
+            return this;
+        }
 
         private ToolContextBuilder(String conversationId) {
             this.conversationId = conversationId;
@@ -100,6 +107,7 @@ public final class ChatUtils {
             if (toolCollector != null) {
                 context.put(ToolInvocationCollector.KEY, toolCollector);
             }
+            if (deletion != null) context.put(DeleteConfirmation.KEY, deletion);
             if (cancellation != null) {
                 context.put(RunCancellation.KEY, cancellation);
             }

@@ -40,6 +40,7 @@ import io.github.trialiya.kb.service.chat.skill.SkillService;
 import io.github.trialiya.kb.service.document.DocumentService;
 import io.github.trialiya.kb.service.file.git.GitRegistry;
 import io.github.trialiya.kb.tools.ChatToolset;
+import io.github.trialiya.kb.tools.DeletionToolManager;
 import io.github.trialiya.kb.tools.McpResultLimits;
 import io.github.trialiya.kb.tools.McpToolRegistry;
 import io.github.trialiya.kb.tools.RecordingToolCallback;
@@ -605,7 +606,8 @@ public class ChatConfig {
             ChatToolset chatToolset,
             ChatEventService chatEventService,
             PendingMessageService pendingMessageService,
-            RunRegistry runRegistry) {
+            RunRegistry runRegistry,
+            DocumentService documents) {
         Map<String, ChatClient> byModelId = new LinkedHashMap<>();
         for (String modelId : chatModelRegistry.ownEndpointModelIds()) {
             byModelId.put(
@@ -618,7 +620,8 @@ public class ChatConfig {
                             chatToolset,
                             chatEventService,
                             pendingMessageService,
-                            runRegistry));
+                            runRegistry,
+                            documents));
         }
         return new ChatClientRegistry(chatModelProperties.defaultModel().id(), chatClient, byModelId);
     }
@@ -632,7 +635,8 @@ public class ChatConfig {
             ChatToolset chatToolset,
             ChatEventService chatEventService,
             PendingMessageService pendingMessageService,
-            RunRegistry runRegistry) {
+            RunRegistry runRegistry,
+            DocumentService documents) {
         log.info("Model: {}", chatModel.getOptions());
         return buildChatClient(
                 chatModel,
@@ -642,7 +646,8 @@ public class ChatConfig {
                 chatToolset,
                 chatEventService,
                 pendingMessageService,
-                runRegistry);
+                runRegistry,
+                documents);
     }
 
     private static ChatClient buildChatClient(
@@ -653,7 +658,8 @@ public class ChatConfig {
             ChatToolset chatToolset,
             ChatEventService chatEventService,
             PendingMessageService pendingMessageService,
-            RunRegistry runRegistry) {
+            RunRegistry runRegistry,
+            DocumentService documents) {
         // Advisor chain — outermost to innermost (ascending getOrder()):
         //
         //   ToolCallingAdvisor        (DEFAULT_ORDER     = MIN+300)  — drives the tool loop.
@@ -688,7 +694,7 @@ public class ChatConfig {
         //       logging.level.io.github.trialiya.kb.advisor.MessageLoggingAdvisor=DEBUG.
         List<Advisor> advisors = new ArrayList<>();
         advisors.add(ToolCallingAdvisor.builder()
-                .toolCallingManager(toolCallingManager)
+                .toolCallingManager(new DeletionToolManager(toolCallingManager, documents, chatEventService))
                 .disableInternalConversationHistory()
                 .build());
         advisors.add(MessageChatMemoryAdvisor.builder(chatMemory)

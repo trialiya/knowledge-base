@@ -21,6 +21,7 @@ public enum ChatEventType {
     MESSAGE_QUEUED,
     /** Начало генерации ответа. */
     RUN_STARTED,
+    DELETE_CONFIRMATION,
     /** Кусок ответа ассистента ({@code payload}: {@link StreamMessage}). */
     STREAM,
     /** Обновление одного вызова инструмента ({@code payload}: {@link ToolCallMessage}). */

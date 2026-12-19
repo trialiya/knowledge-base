@@ -2,7 +2,13 @@ package io.github.trialiya.kb.service.chat.memory;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,17 +16,27 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.github.trialiya.kb.config.ChatConfig;
 import io.github.trialiya.kb.config.StubEndpointConnection;
+import io.github.trialiya.kb.functions.DocumentFunction;
+import io.github.trialiya.kb.model.chat.dto.ChatEventType;
+import io.github.trialiya.kb.model.chat.dto.DeleteConfirmationPayload;
 import io.github.trialiya.kb.model.chat.spring.AssistantChatMessage;
+import io.github.trialiya.kb.model.doc.dto.DocumentNode;
+import io.github.trialiya.kb.service.chat.context.AttachmentService;
 import io.github.trialiya.kb.service.chat.event.ChatEventService;
 import io.github.trialiya.kb.service.chat.run.PendingMessageService;
 import io.github.trialiya.kb.service.chat.runtime.RunRegistry;
+import io.github.trialiya.kb.service.document.DocumentService;
 import io.github.trialiya.kb.tools.ChatToolset;
+import io.github.trialiya.kb.tools.DeleteConfirmation;
+import io.github.trialiya.kb.tools.EarlierToolResults;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +46,7 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.model.tool.ToolCallConfirmationPolicy;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
@@ -76,6 +93,9 @@ class ReasoningStreamTest {
 
     private final List<String> requests = Collections.synchronizedList(new ArrayList<>());
     private final List<Message> history = Collections.synchronizedList(new ArrayList<>());
+    private final DocumentService documents = mock(DocumentService.class);
+    private final ChatEventService events = mock(ChatEventService.class);
+    private String firstStream = TOOL_CALL_STREAM;
     private HttpServer endpoint;
     private OpenAiChatModel chatModel;
 
@@ -128,7 +148,46 @@ class ReasoningStreamTest {
         assertThat(toolCallAnswer.get("reasoning_content").asText()).isEqualTo("Сначала посмотрю время.");
     }
 
+    @Test
+    void confirmedDeleteContinuesTheSameStream() {
+        firstStream =
+                TOOL_CALL_STREAM.replace("echo", "deleteDocument").replace("\\\"text\\\":\\\"hi\\\"", "\\\"id\\\":42");
+        history.add(new UserMessage("Удали документ 42"));
+        var gate = new DeleteConfirmation(CONV, "run");
+        var node = mock(DocumentNode.class);
+        when(node.title()).thenReturn("Target");
+        when(documents.getById(42L)).thenReturn(node);
+        doAnswer(invocation -> {
+                    DeleteConfirmationPayload question = invocation.getArgument(4);
+                    gate.decide(question.token(), true);
+                    return null;
+                })
+                .when(events)
+                .publish(
+                        eq(CONV),
+                        eq(ChatEventType.DELETE_CONFIRMATION),
+                        eq("run"),
+                        isNull(),
+                        any(DeleteConfirmationPayload.class));
+        var functions = new DocumentFunction(documents, mock(AttachmentService.class), mock(EarlierToolResults.class));
+        client(functions)
+                .prompt()
+                .system("SYS")
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, CONV))
+                .toolContext(Map.of(DeleteConfirmation.KEY, gate))
+                .stream()
+                .chatResponse()
+                .blockLast(Duration.ofSeconds(15));
+        verify(documents).delete(42L);
+        assertThat(requests).hasSize(2);
+        assertThat(requests.getLast()).contains("deletedId");
+    }
+
     private org.springframework.ai.chat.client.ChatClient client() {
+        return client(new EchoTool());
+    }
+
+    private org.springframework.ai.chat.client.ChatClient client(Object tools) {
         final ChatMemory memory = new ChatMemory() {
             @Override
             public void add(String conversationId, List<Message> messages) {
@@ -150,11 +209,14 @@ class ReasoningStreamTest {
                         chatModel,
                         memory,
                         new ClassPathResource("prompt/sys.md"),
-                        ToolCallingManager.builder().build(),
-                        new ChatToolset(List.of(ToolCallbacks.from(new EchoTool())), List.of()),
-                        mock(ChatEventService.class),
+                        ToolCallingManager.builder()
+                                .toolCallConfirmationPolicy(ToolCallConfirmationPolicy.fromToolMetadata())
+                                .build(),
+                        new ChatToolset(List.of(ToolCallbacks.from(tools)), List.of()),
+                        events,
                         mock(PendingMessageService.class),
-                        mock(RunRegistry.class));
+                        mock(RunRegistry.class),
+                        documents);
     }
 
     /** Инструмент, который модель зовёт в первом обращении. */
@@ -168,8 +230,7 @@ class ReasoningStreamTest {
     private void respond(HttpExchange exchange) throws IOException {
         final String request = new String(exchange.getRequestBody().readAllBytes(), UTF_8);
         requests.add(request);
-        final byte[] response =
-                (request.contains("\"role\":\"tool\"") ? ANSWER_STREAM : TOOL_CALL_STREAM).getBytes(UTF_8);
+        final byte[] response = (request.contains("\"role\":\"tool\"") ? ANSWER_STREAM : firstStream).getBytes(UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
         exchange.sendResponseHeaders(200, response.length);
         try (OutputStream out = exchange.getResponseBody()) {

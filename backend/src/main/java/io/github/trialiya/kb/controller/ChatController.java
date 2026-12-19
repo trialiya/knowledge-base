@@ -564,6 +564,18 @@ public class ChatController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @PostMapping("/{conversationId}/runs/{runId}/deletion/{token}")
+    public void decideDeletion(
+            @PathVariable String conversationId,
+            @PathVariable String runId,
+            @PathVariable String token,
+            @RequestBody boolean allow) {
+        verifyOwnerIfPresent(conversationId);
+        if (!chatRunService.decideDeletion(conversationId, runId, getUser(), token, allow)) {
+            throw new ResponseStatusException(CONFLICT, "Запрос удаления уже закрыт");
+        }
+    }
+
     /** Останавливает активный прогон. Идемпотентно: на неизвестный runId — просто no-op. */
     @PostMapping("/{conversationId}/runs/{runId}/stop")
     public void stopRun(@PathVariable final String conversationId, @PathVariable final String runId) {

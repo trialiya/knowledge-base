@@ -12,6 +12,7 @@ import static io.github.trialiya.kb.utils.ChatUtils.conversationId;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import io.github.trialiya.kb.model.doc.dto.CreateDocumentRequest;
+import io.github.trialiya.kb.model.doc.dto.DeletedDocument;
 import io.github.trialiya.kb.model.doc.dto.DocumentGrepMatch;
 import io.github.trialiya.kb.model.doc.dto.DocumentNameMatch;
 import io.github.trialiya.kb.model.doc.dto.DocumentNode;
@@ -27,6 +28,7 @@ import io.github.trialiya.kb.model.doc.entity.DocumentType;
 import io.github.trialiya.kb.service.chat.context.AttachmentService;
 import io.github.trialiya.kb.service.document.DocumentService;
 import io.github.trialiya.kb.tools.CompactToolResultConverter;
+import io.github.trialiya.kb.tools.DeleteConfirmation;
 import io.github.trialiya.kb.tools.EarlierToolResults;
 import io.github.trialiya.kb.tools.ToolInvocationCollector;
 import io.github.trialiya.kb.utils.ExactEdit;
@@ -870,23 +872,23 @@ public class DocumentFunction {
         }
     }
 
-    //    /**
-    //     * Deletes a document or folder (and all its descendants). System documents cannot be
-    // deleted.
-    //     *
-    //     * @param id document id
-    //     * @return confirmation message
-    //     */
-    //    @Tool(
-    //            description =
-    //                    "Удалить документ или папку по id (вместе со всеми дочерними узлами). "
-    //                            + "Системные документы удалить нельзя.")
-    //    public String deleteDocument(
-    //            @ToolParam(description = "ID документа или папки для удаления") String id) {
-    //        log.debug("deleteDocument called: id={}", id);
-    //        documentService.delete(id);
-    //        return "Документ id=" + id + " успешно удалён.";
-    //    }
+    /** Delete only the target approved for this run, even if metadata checks are disabled. */
+    @Tool(
+            requiresConfirmation = true,
+            description =
+                    "Удалить документ или папку вместе со всеми дочерними узлами. "
+                            + "Требуется подтверждение пользователя. Вызывай отдельно для одного id. Системные документы удалить нельзя.",
+            resultConverter = CompactToolResultConverter.class)
+    public DeletedDocument deleteDocument(
+            ToolContext context, @ToolParam(description = "ID документа или папки для удаления") Long id) {
+        long target = requireId(id, "id");
+        if (!(context.getContext().get(DeleteConfirmation.KEY) instanceof DeleteConfirmation confirmation)
+                || !confirmation.consume(target)) {
+            throw new IllegalArgumentException("Удаление не подтверждено.");
+        }
+        documentService.delete(target);
+        return new DeletedDocument(target);
+    }
 
     /**
      * Copies an attachment from the current chat conversation to a knowledge-base document. This

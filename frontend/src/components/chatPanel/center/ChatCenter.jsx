@@ -1,3 +1,4 @@
+import DeleteConfirmation from './DeleteConfirmation';
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UPLOAD_ACCEPT } from '@/constants/uploadAccept';
@@ -148,6 +149,9 @@ const ChatCenter = ({
           e.target.value = '';
         }}
       />
+      {chat?.runId && chat.deletion?.runId === chat.runId && (
+        <DeleteConfirmation key={chat.deletion.token} chatId={chatId} question={chat.deletion} />
+      )}
       {unavailable ? (
         <div className="message-input-wrapper message-input-wrapper--disabled">
           <span className="message-input-disabled-note">
