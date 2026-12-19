@@ -223,6 +223,10 @@ export function applyChatEvent(chat, ev, ctx) {
       return { ...chat, messages: msgs };
     }
 
+    case CHAT_EVENT.DELETE_CONFIRMATION:
+      if (!isLiveRun(chat, runId)) return chat;
+      return { ...chat, deletion: payload ? { ...payload, runId } : null };
+
     case CHAT_EVENT.TOOL_CALL: {
       if (!isLiveRun(chat, runId)) return chat;
       let idx = lastAiIndexForRun(msgs, runId);

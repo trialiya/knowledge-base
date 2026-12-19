@@ -420,6 +420,13 @@ public class ChatRunService {
         return generating(conversationId, runId).isPresent();
     }
 
+    public boolean decideDeletion(String conversationId, String runId, String user, String token, boolean allow) {
+        return generating(conversationId, runId)
+                .filter(scope -> scope.user().equals(user))
+                .map(scope -> scope.deletion().decide(token, allow))
+                .orElse(false);
+    }
+
     /** Область прогона, если он идёт именно в этом чате. */
     private Optional<RunScope> generating(String conversationId, String runId) {
         return runs.find(runId).filter(scope -> scope.conversationId().equals(conversationId));
@@ -504,6 +511,7 @@ public class ChatRunService {
                             .user(scope.user())
                             .project(options.project())
                             .collector(toolCollector)
+                            .deletion(scope.deletion())
                             .cancellation(new RunCancellation(scope::stopRequested))
                             .build())
                     .advisors(a ->

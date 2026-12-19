@@ -45,6 +45,22 @@
 # другой чат — «История коммитов backend/build.gradle»: вторая строка списка
 # либо route /chat/c5dfa618-0ad2-4845-a976-ada46c50f9a4.
 
+- id: chat-delete-document-confirmation
+  component: DeleteConfirmation
+  path: frontend/src/components/chatPanel/center/DeleteConfirmation.jsx
+  title: Подтверждение удаления папки с длинным названием
+  status: verified
+  origin:
+    - 'PR #555'
+  preconditions:
+    viewport: [900, 650]
+  fixtures:
+    - ./fixtures/deleteConfirmation.js#pendingDeletion
+  expected:
+    - В рамке видны полное название папки и ID 42, длинный заголовок переносится
+    - Под заголовком целиком видно предупреждение об удалении вложенных документов и истории и о сроке в две минуты
+    - Внизу справа в один ряд расположены «Отклонить» и кнопка с красной надписью «Удалить», обе подписи видны целиком в светлой и тёмной темах
+
 - id: chat-header-single-row
   component: ChatHeader
   path: frontend/src/components/chatPanel/center/ChatHeader.jsx

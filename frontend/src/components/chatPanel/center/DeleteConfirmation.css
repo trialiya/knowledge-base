@@ -1,0 +1,17 @@
+.delete-confirmation {
+  margin: 8px 16px;
+  padding: 12px;
+  border: 1px solid var(--kb-border-error);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  flex: 0 1 auto;
+  max-height: 40%;
+}
+
+.delete-confirmation__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

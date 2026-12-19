@@ -226,6 +226,9 @@ const chatApi = {
     return request(`/api/chats/${enc(chatId)}/compact?${params}`);
   },
 
+  decideDeletion: (id, runId, token, allow) =>
+    request(`/api/chats/${enc(id)}/runs/${enc(runId)}/deletion/${enc(token)}`, { method: 'POST', ...json(allow) }),
+
   /** Остановить прогон. Ошибки — только в консоль. */
   stopRun: (id, runId) =>
     requestRaw(`/api/chats/${enc(id)}/runs/${enc(runId)}/stop`, { method: 'POST' }).catch((e) =>

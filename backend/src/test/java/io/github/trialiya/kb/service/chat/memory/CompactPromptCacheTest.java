@@ -197,7 +197,8 @@ class CompactPromptCacheTest {
                         toolset,
                         mock(ChatEventService.class),
                         mock(PendingMessageService.class),
-                        mock(RunRegistry.class));
+                        mock(RunRegistry.class),
+                        mock(io.github.trialiya.kb.service.document.DocumentService.class));
         client
                 .prompt()
                 .system(sp -> sp.params(systemPrompts.placeholders(false, PROJECT, MODE)))

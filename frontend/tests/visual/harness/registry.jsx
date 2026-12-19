@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import DeleteConfirmation from '@/components/chatPanel/center/DeleteConfirmation';
 import ChatHeader from '@/components/chatPanel/center/ChatHeader';
 import MessageList from '@/components/chatPanel/messages/MessageList';
 import { transformPage } from '@/components/chatPanel/run/messagesPage';
@@ -54,6 +55,7 @@ import { IconRefresh, IconUpload } from '@/icons/index';
 import * as aiConfig from '../fixtures/aiConfig';
 import * as chatCodeBlocks from '../fixtures/chatCodeBlocks';
 import * as chatCommandMessage from '../fixtures/chatCommandMessage';
+import * as deleteConfirmation from '../fixtures/deleteConfirmation';
 import * as chatFailedAnswer from '../fixtures/chatFailedAnswer';
 import * as chatUnansweredQueued from '../fixtures/chatUnansweredQueued';
 import * as commitDetail from '../fixtures/commitDetail';
@@ -317,6 +319,12 @@ const ChatFeedWithFind = ({ messages, activeIndex = chatFind.activeIndex, active
 
 const LIGHT = [
   // ── Чат ──
+  {
+    id: 'deleteConfirmation.js#pendingDeletion',
+    frame: 'center',
+    viewport: [900, 650],
+    render: (p) => <DeleteConfirmation {...p} />,
+  },
   {
     id: 'chatHeader.js#activeChatProps',
     frame: 'center',
@@ -1040,6 +1048,7 @@ const REGISTRY = [
 const MODULES = {
   'aiConfig.js': aiConfig,
   'chatHeader.js': chatHeader,
+  'deleteConfirmation.js': deleteConfirmation,
   'chatFailedAnswer.js': chatFailedAnswer,
   'chatUnansweredQueued.js': chatUnansweredQueued,
   'chatInterruptedRun.js': chatInterruptedRun,
