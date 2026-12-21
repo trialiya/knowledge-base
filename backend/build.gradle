@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.2.0'
+    id 'org.springframework.boot' version '4.2.1'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.diffplug.spotless'
     id 'net.ltgt.errorprone'
@@ -35,7 +35,7 @@ repositories {
 // ${springAiVersion} в mavenBom ниже только для этой формы (и для котлиновской extra.set) —
 // с вызовом set(...) версия остаётся неразрешённой, и зависимость молча выпадает из проверки.
 ext {
-    springAiVersion = '2.1.0'
+    springAiVersion = '2.1.1'
 }
 
 dependencies {
@@ -100,7 +100,7 @@ dependencies {
     implementation 'org.graalvm.polyglot:js-community:25.0.4.1'
 
     implementation 'org.jspecify:jspecify:1.0.1'
-    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+    errorprone 'com.google.errorprone:error_prone_core:2.54.0'
     errorprone 'com.uber.nullaway:nullaway:0.14.4'
     // In-process Git access for GitService (file tree, log, diff, status). git grep has no JGit
     // equivalent, so that one operation still shells out to the git binary.
